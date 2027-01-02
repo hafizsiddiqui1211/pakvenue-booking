@@ -7,6 +7,8 @@ export const gold = btn + ' bg-gradient-to-r from-amber-200 to-amber-500 text-em
 export const ghost = btn + ' border border-white/15 hover:bg-white/10';
 export const pkr = (n) => 'PKR ' + Number(n).toLocaleString('en-PK');
 
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+
 export function Field({ label, as: As = 'input', ...p }) {
   return <label className="block text-sm text-slate-300">{label}<As className={field + ' mt-1'} {...p} /></label>;
 }

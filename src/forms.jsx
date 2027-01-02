@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
-import { Field, Modal, gold, pkr } from './ui';
+import { Field, Modal, gold, pkr, today } from './ui';
 
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
 
 export function AuthForm({ onClose, notify }) {
@@ -38,6 +37,7 @@ export function BookingForm({ venue, onClose, notify, onDone }) {
   const [date, setDate] = useState('');
   const [slot, setSlot] = useState('day');
   const [busy, setBusy] = useState(false);
+  const [guests, setGuests] = useState('');
   useEffect(() => {
     supabase.rpc('taken_slots', { p_venue: venue.id }).then(({ data, error }) => error ? notify(error.message) : setTaken(data));
   }, [venue.id]);
@@ -62,11 +62,11 @@ export function BookingForm({ venue, onClose, notify, onDone }) {
               className={`min-h-[44px] rounded-xl border capitalize disabled:line-through disabled:opacity-40 ${slot === s ? 'border-amber-300 bg-amber-300/15' : 'border-white/15'}`}>{s}{isTaken(s) ? ' (booked)' : ''}</button>
           ))}
         </div>
-        <Field label={`Guests (max ${venue.capacity})`} name="guests" type="number" min="1" max={venue.capacity} required />
+        <Field label={`Guests (max ${venue.capacity})`} name="guests" type="number" min="1" max={venue.capacity} value={guests} onChange={(e) => setGuests(e.target.value)} required />
         <Field label="Event type" name="event_type" placeholder="Wedding, Mehndi, Corporate" required />
         <Field label="Contact name" name="name" required />
         <Field label="Phone" name="phone" type="tel" pattern="\+?[0-9 \-]{10,15}" placeholder="0300 1234567" required />
-        <p className="text-amber-200">Total: <b>{pkr(venue.price_pkr)}</b> per slot</p>
+        <p className="text-amber-200" aria-live="polite">Hall rent {pkr(venue.price_pkr)} + {Number(guests) || 0} guests × {pkr(venue.per_head_pkr)}<br />Total: <b className="text-xl">{pkr(venue.price_pkr + venue.per_head_pkr * (Number(guests) || 0))}</b></p>
         <button className={gold + ' w-full'} disabled={busy || !date || isTaken(slot)}>Request booking</button>
       </form>
     </Modal>
@@ -77,7 +77,7 @@ export function VenueForm({ onClose, notify, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     const f = values(e);
-    const { error } = await supabase.from('venues').insert({ ...f, capacity: Number(f.capacity), price_pkr: Number(f.price_pkr), image_url: f.image_url || null });
+    const { error } = await supabase.from('venues').insert({ ...f, capacity: Number(f.capacity), price_pkr: Number(f.price_pkr), per_head_pkr: Number(f.per_head_pkr), image_url: f.image_url || null });
     if (error) return notify(error.message);
     notify('Venue added.');
     onDone();
@@ -87,7 +87,8 @@ export function VenueForm({ onClose, notify, onDone }) {
       <form onSubmit={submit} className="space-y-3">
         {['name', 'category', 'city', 'area'].map((n) => <Field key={n} label={n[0].toUpperCase() + n.slice(1)} name={n} required />)}
         <Field label="Capacity" name="capacity" type="number" min="1" required />
-        <Field label="Price per slot (PKR)" name="price_pkr" type="number" min="1" required />
+        <Field label="Hall rent per slot (PKR)" name="price_pkr" type="number" min="1" required />
+        <Field label="Per guest rate (PKR)" name="per_head_pkr" type="number" min="0" required />
         <Field label="Image URL (optional)" name="image_url" type="url" />
         <Field label="Description" name="description" as="textarea" rows={3} required />
         <button className={gold + ' w-full'}>Save venue</button>
